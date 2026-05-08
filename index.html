@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner — AI Travel Itinerary</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1a6b4a;
+    --green-light: #e8f5ee;
+    --green-mid: #2d9e6b;
+    --sand: #f5f0e8;
+    --dark: #1a1a1a;
+    --muted: #6b7280;
+    --border: #e0dbd0;
+    --white: #ffffff;
+    --coral: #e07a5f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--sand);
+    color: var(--dark);
+    min-height: 100vh;
+  }
+
+  /* HERO HEADER */
+  .hero {
+    background: var(--green);
+    padding: 3rem 2rem 2.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 70% 50%, rgba(45,158,107,0.4) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 0.75rem;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.15;
+    margin-bottom: 0.75rem;
+  }
+  .hero h1 span { color: #7dd8a8; }
+  .hero-sub {
+    font-size: 15px;
+    color: rgba(255,255,255,0.65);
+    max-width: 420px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* MAIN CONTENT */
+  .container {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /* API KEY SECTION */
+  .api-section {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .api-icon {
+    width: 36px; height: 36px;
+    background: var(--green-light);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .api-label {
+    font-size: 12px; font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .api-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--dark);
+    background: transparent;
+  }
+  .api-input::placeholder { color: #bbb; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #fff;
+    position: relative;
+    margin-bottom: 1.5rem;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--green-mid);
+    background: var(--green-light);
+  }
+  .upload-zone input { display: none; }
+  .upload-icon { font-size: 48px; margin-bottom: 1rem; }
+  .upload-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 0.5rem;
+  }
+  .upload-sub { font-size: 14px; color: var(--muted); }
+  .upload-hint {
+    display: inline-block;
+    margin-top: 1rem;
+    font-size: 12px;
+    color: var(--green);
+    background: var(--green-light);
+    padding: 4px 14px;
+    border-radius: 99px;
+    font-weight: 500;
+  }
+
+  /* PHOTO GRID */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .photo-thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    transition: transform 0.2s;
+  }
+  .photo-thumb:hover { transform: scale(1.03); }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-remove {
+    position: absolute; top: 5px; right: 5px;
+    width: 22px; height: 22px;
+    background: rgba(0,0,0,0.6);
+    border: none; border-radius: 50%;
+    color: #fff; font-size: 13px;
+    cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    font-weight: 700; line-height: 1;
+  }
+
+  /* SETTINGS ROW */
+  .settings-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .setting-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem;
+  }
+  .setting-label {
+    font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .setting-card select {
+    width: 100%; border: none; outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    color: var(--dark); background: transparent;
+    cursor: pointer;
+  }
+
+  /* GENERATE BUTTON */
+  .generate-btn {
+    width: 100%;
+    padding: 1rem;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    letter-spacing: 0.01em;
+  }
+  .generate-btn:hover:not(:disabled) {
+    background: #145538;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(26,107,74,0.3);
+  }
+  .generate-btn:disabled {
+    background: #ccc; cursor: not-allowed; transform: none; box-shadow: none;
+  }
+
+  /* STATUS */
+  .status-bar {
+    text-align: center;
+    padding: 1rem;
+    font-size: 14px;
+    color: var(--muted);
+    display: none;
+  }
+  .status-bar.visible { display: block; }
+  .dots span {
+    display: inline-block; width: 6px; height: 6px;
+    background: var(--green); border-radius: 50%;
+    margin: 0 2px;
+    animation: pulse 1s infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+
+  /* ERROR */
+  .error-msg {
+    background: #fff0f0; border: 1px solid #fcc;
+    border-radius: 12px; padding: 1rem 1.25rem;
+    color: #c0392b; font-size: 14px;
+    margin-top: 1rem; display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* ITINERARY OUTPUT */
+  .itinerary { margin-top: 2.5rem; animation: fadeUp 0.5s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  .itin-hero {
+    background: var(--green);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .itin-hero::after {
+    content: '✈';
+    position: absolute; right: 1.5rem; top: 50%;
+    transform: translateY(-50%);
+    font-size: 64px; opacity: 0.08;
+  }
+  .itin-destination {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem; font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  .itin-tagline { font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.5; }
+
+  .detected-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 1.25rem;
+  }
+  .detected-chip {
+    font-size: 12px; padding: 4px 12px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 99px; color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .day-block { margin-bottom: 1.25rem; }
+  .day-header-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 0.75rem;
+  }
+  .day-badge {
+    font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--green); background: var(--green-light);
+    padding: 4px 14px; border-radius: 99px;
+  }
+  .day-theme-text { font-size: 14px; color: var(--muted); }
+
+  .stop-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .stop-time-col {
+    min-width: 60px;
+    font-size: 12px; color: var(--muted);
+    padding-top: 3px; text-align: right;
+    flex-shrink: 0;
+  }
+  .stop-dot-col {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    padding-top: 5px; flex-shrink: 0;
+  }
+  .sdot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+  .sline { width: 1.5px; background: #d0e8da; flex: 1; min-height: 24px; margin-top: 4px; }
+  .stop-content { flex: 1; }
+  .stop-name { font-size: 15px; font-weight: 500; color: var(--dark); margin-bottom: 4px; }
+  .stop-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .stop-tag-pill {
+    display: inline-block; margin-top: 6px;
+    font-size: 11px; padding: 2px 10px; border-radius: 99px;
+    font-weight: 500;
+  }
+  .pill-food { background: #fff3e8; color: #c0650a; }
+  .pill-nature { background: var(--green-light); color: var(--green); }
+  .pill-explore { background: #e8f0ff; color: #3451b2; }
+  .pill-stay { background: #f0e8ff; color: #6832c8; }
+
+  /* RESET */
+  .reset-btn {
+    display: block; margin: 1.5rem auto 0;
+    background: none; border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--muted);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--green); color: var(--green); }
+
+  @media (max-width: 500px) {
+    .settings-row { grid-template-columns: 1fr; }
+    .hero { padding: 2rem 1.25rem 2rem; }
+  }
+
+  /* ── INSTAGRAM STORY COLLAGE SECTION ── */
+  .collage-section {
+    margin-top: 3rem;
+    padding-top: 2.5rem;
+    border-top: 2px dashed var(--border);
+  }
+  .collage-section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .collage-section-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .collage-section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; font-weight: 700;
+    color: var(--dark);
+  }
+  .collage-section-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* Layout picker */
+  .layout-picker {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .layout-opt {
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    background: #fff;
+  }
+  .layout-opt:hover { border-color: var(--green-mid); }
+  .layout-opt.active { border-color: var(--green); background: var(--green-light); }
+  .layout-preview {
+    display: grid;
+    gap: 2px;
+    width: 48px; height: 64px;
+    margin: 0 auto 6px;
+  }
+  .layout-preview div { background: var(--border); border-radius: 2px; }
+  .layout-opt.active .layout-preview div { background: var(--green-mid); }
+  .layout-name { font-size: 11px; font-weight: 500; color: var(--muted); }
+  .layout-opt.active .layout-name { color: var(--green); }
+
+  /* Collage customizer */
+  .collage-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .ctrl-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem;
+  }
+  .ctrl-label {
+    font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .ctrl-card input[type=text], .ctrl-card select {
+    width: 100%; border: none; outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    color: var(--dark); background: transparent;
+  }
+  .ctrl-card input[type=text]::placeholder { color: #bbb; font-weight: 400; }
+
+  /* Theme swatches */
+  .theme-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%;
+    cursor: pointer; border: 3px solid transparent;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .swatch.active { border-color: var(--dark); transform: scale(1.15); }
+
+  /* Canvas wrapper */
+  .canvas-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.5rem;
+  }
+  #storyCanvas {
+    border-radius: 12px;
+    max-width: 100%;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  }
+
+  /* Photo selector for collage */
+  .collage-photo-selector {
+    margin-bottom: 1.5rem;
+  }
+  .collage-photo-selector-label {
+    font-size: 12px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .collage-thumbs {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .collage-thumb {
+    width: 64px; height: 64px;
+    border-radius: 10px; overflow: hidden;
+    border: 3px solid var(--border);
+    cursor: pointer; transition: all 0.15s;
+    position: relative; flex-shrink: 0;
+  }
+  .collage-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .collage-thumb.selected { border-color: var(--green); }
+  .collage-thumb .sel-badge {
+    position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    background: var(--green); border-radius: 50%;
+    color: #fff; font-size: 10px; font-weight: 700;
+    display: none; align-items: center; justify-content: center;
+  }
+  .collage-thumb.selected .sel-badge { display: flex; }
+
+  /* Download btn */
+  .download-btn {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, #f09433 0%, #dc2743 50%, #bc1888 100%);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center;
+    justify-content: center; gap: 10px;
+  }
+  .download-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(220,39,67,0.35);
+  }
+  .download-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .collage-hint {
+    text-align: center; font-size: 12px;
+    color: var(--muted); margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-eyebrow">AI-Powered Travel</div>
+  <h1>Turn your photos into<br><span>your next adventure</span></h1>
+  <p class="hero-sub">Upload photos from a past trip and get a personalized weekend itinerary, instantly.</p>
+</div>
+
+<div class="container">
+
+  <!-- API Key -->
+  <div class="api-section">
+    <div class="api-icon">🔑</div>
+    <div style="flex:1">
+      <div class="api-label">Anthropic API Key</div>
+      <input class="api-input" type="password" id="apiKey" placeholder="sk-ant-api03-..." autocomplete="off">
+    </div>
+  </div>
+
+  <!-- Upload Zone -->
+  <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <input type="file" id="fileInput" multiple accept="image/*">
+    <div class="upload-icon">🏝️</div>
+    <div class="upload-title">Drop your trip photos here</div>
+    <div class="upload-sub">Or click to browse from your phone or computer</div>
+    <span class="upload-hint">JPG · PNG · HEIC supported</span>
+  </div>
+
+  <!-- Photo Grid -->
+  <div class="photo-grid" id="photoGrid"></div>
+
+  <!-- Settings -->
+  <div class="settings-row" id="settingsRow" style="display:none">
+    <div class="setting-card">
+      <div class="setting-label">Trip length</div>
+      <select id="tripLength">
+        <option value="weekend">Weekend (Sat–Sun)</option>
+        <option value="3day">3-Day Trip</option>
+        <option value="week">Full Week</option>
+      </select>
+    </div>
+    <div class="setting-card">
+      <div class="setting-label">Travel style</div>
+      <select id="travelStyle">
+        <option value="explorer">Explorer (all the stops)</option>
+        <option value="relaxed">Relaxed (slow & easy)</option>
+        <option value="foodie">Foodie (eat everything)</option>
+        <option value="adventure">Adventure (outdoors first)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Generate Button -->
+  <button class="generate-btn" id="generateBtn" disabled onclick="generate()">
+    🗺️ Generate My Itinerary
+  </button>
+
+  <!-- Status -->
+  <div class="status-bar" id="statusBar">
+    <div class="dots"><span></span><span></span><span></span></div>
+    <div id="statusText" style="margin-top:8px">Analyzing your photos...</div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- Output -->
+  <div id="output"></div>
+
+  <!-- Instagram Story Collage Section -->
+  <div class="collage-section" id="collageSection" style="display:none">
+    <div class="collage-section-header">
+      <div class="collage-section-icon">📸</div>
+      <div>
+        <div class="collage-section-title">Instagram Story Collage</div>
+        <div class="collage-section-sub">Pick your photos, layout & vibe — then download</div>
+      </div>
+    </div>
+
+    <!-- Photo selector -->
+    <div class="collage-photo-selector">
+      <div class="collage-photo-selector-label">Select up to 6 photos for your collage</div>
+      <div class="collage-thumbs" id="collageThumbs"></div>
+    </div>
+
+    <!-- Layout picker -->
+    <div class="ctrl-label" style="margin-bottom:10px">Choose a layout</div>
+    <div class="layout-picker">
+      <div class="layout-opt active" onclick="setLayout('single',this)">
+        <div class="layout-preview" style="grid-template-columns:1fr"><div style="grid-row:span 3"></div></div>
+        <div class="layout-name">Full</div>
+      </div>
+      <div class="layout-opt" onclick="setLayout('grid2',this)">
+        <div class="layout-preview" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr"><div></div><div></div><div></div><div></div></div>
+        <div class="layout-name">2×2</div>
+      </div>
+      <div class="layout-opt" onclick="setLayout('grid3',this)">
+        <div class="layout-preview" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr"><div style="grid-column:span 2"></div><div></div><div></div><div></div><div></div></div>
+        <div class="layout-name">Feature</div>
+      </div>
+      <div class="layout-opt" onclick="setLayout('strip',this)">
+        <div class="layout-preview" style="grid-template-columns:1fr;grid-template-rows:1fr 1fr 1fr"><div></div><div></div><div></div></div>
+        <div class="layout-name">Strip</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="collage-controls">
+      <div class="ctrl-card">
+        <div class="ctrl-label">Destination text</div>
+        <input type="text" id="collageTitle" placeholder="e.g. Maui, Hawaii ✈️" oninput="renderCollage()">
+      </div>
+      <div class="ctrl-card">
+        <div class="ctrl-label">Caption</div>
+        <input type="text" id="collageCaption" placeholder="e.g. Road to Hāna 🌿" oninput="renderCollage()">
+      </div>
+      <div class="ctrl-card" style="grid-column:span 2">
+        <div class="ctrl-label">Color theme</div>
+        <div class="theme-swatches" id="themeSwatches">
+          <div class="swatch active" style="background:#1a6b4a" data-theme="jungle" onclick="setTheme(this)"></div>
+          <div class="swatch" style="background:#1a1a2e" data-theme="night" onclick="setTheme(this)"></div>
+          <div class="swatch" style="background:#e07a5f" data-theme="coral" onclick="setTheme(this)"></div>
+          <div class="swatch" style="background:#f5f0e8" data-theme="sand" onclick="setTheme(this)"></div>
+          <div class="swatch" style="background:#2c3e6b" data-theme="ocean" onclick="setTheme(this)"></div>
+          <div class="swatch" style="background:#6b2c5e" data-theme="sunset" onclick="setTheme(this)"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#f09433,#dc2743,#bc1888)" data-theme="instagram" onclick="setTheme(this)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Canvas preview -->
+    <div class="canvas-wrapper">
+      <canvas id="storyCanvas" width="540" height="960"></canvas>
+    </div>
+
+    <button class="download-btn" onclick="downloadStory()">
+      📥 Download Story (1080×1920)
+    </button>
+    <p class="collage-hint">Saves as a PNG ready to upload directly to Instagram Stories</p>
+  </div>
+
+</div>
+
+<script>
+const photos = [];
+
+// Drag & Drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); handleFiles(e.dataTransfer.files); });
+document.getElementById('fileInput').addEventListener('change', e => handleFiles(e.target.files));
+
+function handleFiles(files) {
+  Array.from(files).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const id = Date.now() + Math.random();
+      photos.push({ id, base64: ev.target.result.split(',')[1], mediaType: file.type });
+      renderThumb(id, ev.target.result);
+      updateUI();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderThumb(id, src) {
+  const div = document.createElement('div');
+  div.className = 'photo-thumb';
+  div.id = 'thumb-' + id;
+  div.innerHTML = `<img src="${src}" alt="trip photo"><button class="photo-remove" onclick="removePhoto('${id}')">×</button>`;
+  document.getElementById('photoGrid').appendChild(div);
+}
+
+function removePhoto(id) {
+  const i = photos.findIndex(p => p.id == id);
+  if (i > -1) photos.splice(i, 1);
+  const el = document.getElementById('thumb-' + id);
+  if (el) el.remove();
+  updateUI();
+}
+
+function updateUI() {
+  const hasPhotos = photos.length > 0;
+  const hasKey = document.getElementById('apiKey').value.trim().length > 10;
+  document.getElementById('generateBtn').disabled = !(hasPhotos && hasKey);
+  document.getElementById('settingsRow').style.display = hasPhotos ? 'grid' : 'none';
+}
+
+document.getElementById('apiKey').addEventListener('input', updateUI);
+
+async function generate() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const tripLength = document.getElementById('tripLength').value;
+  const style = document.getElementById('travelStyle').value;
+
+  document.getElementById('generateBtn').disabled = true;
+  document.getElementById('output').innerHTML = '';
+  document.getElementById('errorMsg').classList.remove('visible');
+  document.getElementById('errorMsg').textContent = '';
+
+  const statusBar = document.getElementById('statusBar');
+  const statusText = document.getElementById('statusText');
+  statusBar.classList.add('visible');
+  statusText.textContent = `Analyzing ${photos.length} photo${photos.length > 1 ? 's' : ''}...`;
+
+  const imageContent = photos.slice(0, 10).map(p => ({
+    type: 'image',
+    source: { type: 'base64', media_type: p.mediaType || 'image/jpeg', data: p.base64 }
+  }));
+
+  const lengthMap = { weekend: 'Saturday and Sunday (2 days)', '3day': 'Friday, Saturday, and Sunday (3 days)', week: '7 days' };
+  const styleMap = {
+    explorer: 'Pack in as many stops as possible — beaches, viewpoints, towns, local spots.',
+    relaxed: 'Slow pace, fewer stops, more time at each place. Prioritize rest and scenery.',
+    foodie: 'Center the itinerary around local food trucks, restaurants, markets, and specialties.',
+    adventure: 'Prioritize hiking, outdoor activities, natural landmarks, and exploration.'
+  };
+
+  const prompt = `You are an expert travel planner. Analyze these ${photos.length} trip photos to identify the destination, landmarks, restaurants, activities, and local culture visible.
+
+Then create a ${lengthMap[tripLength]} travel itinerary. Travel style: ${styleMap[style]}
+
+Respond ONLY with valid JSON, no markdown or extra text:
+{
+  "destination": "City, Region or Island name",
+  "tagline": "One vivid, evocative sentence about this destination",
+  "detectedPlaces": ["specific place 1", "specific place 2", "specific place 3", "specific place 4"],
+  "days": [
+    {
+      "day": "Saturday",
+      "theme": "Short evocative theme (e.g. Arrive & Explore)",
+      "stops": [
+        {
+          "time": "9:00 AM",
+          "name": "Place or activity name",
+          "description": "2 sentences of practical, vivid tips. Be specific to what you see in the photos.",
+          "type": "food|nature|explore|stay"
+        }
+      ]
+    }
+  ]
+}`;
+
+  try {
+    statusText.textContent = 'Building your itinerary...';
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: [...imageContent, { type: 'text', text: prompt }] }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    const raw = data.content.map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const itin = JSON.parse(clean);
+
+    statusBar.classList.remove('visible');
+    renderItinerary(itin);
+  } catch (err) {
+    statusBar.classList.remove('visible');
+    const errEl = document.getElementById('errorMsg');
+    errEl.textContent = '⚠️ ' + (err.message || 'Something went wrong. Check your API key and try again.');
+    errEl.classList.add('visible');
+    console.error(err);
+  }
+
+  document.getElementById('generateBtn').disabled = false;
+  updateUI();
+}
+
+function tagPill(type) {
+  const map = { food: ['pill-food','🍽 food'], nature: ['pill-nature','🌿 nature'], explore: ['pill-explore','🧭 explore'], stay: ['pill-stay','🏨 stay'] };
+  const [cls, label] = map[type] || ['pill-explore','🧭 explore'];
+  return `<span class="stop-tag-pill ${cls}">${label}</span>`;
+}
+
+function renderItinerary(itin) {
+  const chips = (itin.detectedPlaces || []).map(p => `<span class="detected-chip">${p}</span>`).join('');
+
+  const daysHtml = (itin.days || []).map((day, di) => {
+    const stopsHtml = (day.stops || []).map((stop, si) => {
+      const isLast = si === day.stops.length - 1;
+      return `
+      <div class="stop-card">
+        <div class="stop-time-col">${stop.time || ''}</div>
+        <div class="stop-dot-col">
+          <div class="sdot"></div>
+          ${!isLast ? '<div class="sline"></div>' : ''}
+        </div>
+        <div class="stop-content">
+          <div class="stop-name">${stop.name}</div>
+          <div class="stop-desc">${stop.description}</div>
+          ${tagPill(stop.type)}
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+    <div class="day-block">
+      <div class="day-header-row">
+        <span class="day-badge">${day.day}</span>
+        <span class="day-theme-text">— ${day.theme || ''}</span>
+      </div>
+      ${stopsHtml}
+    </div>`;
+  }).join('');
+
+  document.getElementById('output').innerHTML = `
+    <div class="itinerary">
+      <div class="itin-hero">
+        <div class="itin-destination">${itin.destination}</div>
+        <div class="itin-tagline">${itin.tagline}</div>
+        ${chips ? `<div class="detected-row">${chips}</div>` : ''}
+      </div>
+      ${daysHtml}
+      <button class="reset-btn" onclick="resetAll()">↩ Start over with new photos</button>
+    </div>`;
+
+  // Show collage section with detected destination
+  showCollageSection(itin.destination);
+}
+
+function resetAll() {
+  photos.length = 0;
+  collageSelected = [];
+  document.getElementById('photoGrid').innerHTML = '';
+  document.getElementById('output').innerHTML = '';
+  document.getElementById('errorMsg').classList.remove('visible');
+  document.getElementById('collageSection').style.display = 'none';
+  updateUI();
+}
+
+// ── COLLAGE ENGINE ──
+let collageLayout = 'single';
+let collageTheme = 'jungle';
+let collageSelected = [];
+
+const themes = {
+  jungle:    { bg: '#1a6b4a', text: '#ffffff', accent: '#7dd8a8' },
+  night:     { bg: '#1a1a2e', text: '#ffffff', accent: '#a78bfa' },
+  coral:     { bg: '#e07a5f', text: '#ffffff', accent: '#fff0eb' },
+  sand:      { bg: '#f5f0e8', text: '#1a1a1a', accent: '#1a6b4a' },
+  ocean:     { bg: '#2c3e6b', text: '#ffffff', accent: '#7dd8d8' },
+  sunset:    { bg: '#6b2c5e', text: '#ffffff', accent: '#f9a8d4' },
+  instagram: { bg: '#dc2743', text: '#ffffff', accent: '#f09433' },
+};
+
+function setLayout(layout, el) {
+  collageLayout = layout;
+  document.querySelectorAll('.layout-opt').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  renderCollage();
+}
+
+function setTheme(el) {
+  collageTheme = el.dataset.theme;
+  document.querySelectorAll('.swatch').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  renderCollage();
+}
+
+function buildCollageThumbs() {
+  const container = document.getElementById('collageThumbs');
+  container.innerHTML = '';
+  collageSelected = [];
+  photos.forEach((p) => {
+    const src = 'data:' + p.mediaType + ';base64,' + p.base64;
+    const div = document.createElement('div');
+    div.className = 'collage-thumb';
+    div.id = 'cthumb-' + p.id;
+    div.innerHTML = `<img src="${src}" alt=""><div class="sel-badge">✓</div>`;
+    div.onclick = () => toggleCollagePhoto(p.id, src, div);
+    container.appendChild(div);
+    if (collageSelected.length < 4) {
+      collageSelected.push({ id: p.id, src });
+      div.classList.add('selected');
+    }
+  });
+  renderCollage();
+}
+
+function toggleCollagePhoto(id, src, el) {
+  const idx = collageSelected.findIndex(p => p.id === id);
+  if (idx > -1) {
+    collageSelected.splice(idx, 1);
+    el.classList.remove('selected');
+  } else {
+    if (collageSelected.length >= 6) return;
+    collageSelected.push({ id, src });
+    el.classList.add('selected');
+  }
+  renderCollage();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r); ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+
+function drawImgInRect(ctx, src, x, y, w, h, cb) {
+  const img = new Image();
+  img.onload = () => {
+    ctx.save();
+    roundRect(ctx, x, y, w, h, 10);
+    ctx.clip();
+    const scale = Math.max(w/img.width, h/img.height);
+    const sw = img.width*scale, sh = img.height*scale;
+    ctx.drawImage(img, x+(w-sw)/2, y+(h-sh)/2, sw, sh);
+    ctx.restore();
+    if (cb) cb();
+  };
+  img.onerror = () => { if (cb) cb(); };
+  img.src = src;
+}
+
+function renderCollage() {
+  const canvas = document.getElementById('storyCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 540, H = 960;
+  const theme = themes[collageTheme] || themes.jungle;
+  const title = document.getElementById('collageTitle').value || '';
+  const caption = document.getElementById('collageCaption').value || '';
+  const imgs = collageSelected;
+  const pad = 8, textH = 150, photoH = H - textH;
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = theme.bg;
+  ctx.fillRect(0,0,W,H);
+
+  function drawText() {
+    const ty = photoH + 22;
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(pad*3, ty, 44, 4);
+    ctx.fillStyle = theme.text;
+    ctx.font = 'bold 34px serif';
+    ctx.fillText(title || 'My Trip', pad*3, ty+42);
+    ctx.globalAlpha = 0.72;
+    ctx.font = '20px sans-serif';
+    ctx.fillText(caption, pad*3, ty+72);
+    ctx.globalAlpha = 0.3;
+    ctx.font = '13px sans-serif';
+    ctx.fillText('Made with AI Trip Planner ✈️', pad*3, H-18);
+    ctx.globalAlpha = 1;
+  }
+
+  if (!imgs.length) { drawText(); return; }
+
+  if (collageLayout === 'single') {
+    drawImgInRect(ctx, imgs[0].src, pad, pad, W-pad*2, photoH-pad*2, drawText);
+
+  } else if (collageLayout === 'grid2') {
+    const hw=(W-pad*3)/2, hh=(photoH-pad*3)/2;
+    const slots=[[pad,pad],[pad*2+hw,pad],[pad,pad*2+hh],[pad*2+hw,pad*2+hh]];
+    let done=0, total=Math.min(imgs.length,4);
+    slots.slice(0,total).forEach(([x,y],i)=>{
+      drawImgInRect(ctx,imgs[i].src,x,y,hw,hh,()=>{ if(++done===total) drawText(); });
+    });
+
+  } else if (collageLayout === 'grid3') {
+    const topH=(photoH-pad*3)*0.42, botH=(photoH-pad*3)*0.58;
+    const hw=(W-pad*3)/2, slotH=(botH-pad)/2;
+    const rects=[
+      [pad,pad,W-pad*2,topH],
+      [pad,pad*2+topH,hw,slotH],[pad*2+hw,pad*2+topH,hw,slotH],
+      [pad,pad*3+topH+slotH,hw,slotH],[pad*2+hw,pad*3+topH+slotH,hw,slotH]
+    ];
+    let done=0, total=Math.min(imgs.length,5);
+    rects.slice(0,total).forEach(([x,y,w,h],i)=>{
+      if(imgs[i]) drawImgInRect(ctx,imgs[i].src,x,y,w,h,()=>{ if(++done===total) drawText(); });
+      else if(++done===total) drawText();
+    });
+
+  } else if (collageLayout === 'strip') {
+    const slotH=(photoH-pad*4)/3;
+    let done=0, total=Math.min(imgs.length,3);
+    [0,1,2].slice(0,total).forEach(i=>{
+      if(imgs[i]) drawImgInRect(ctx,imgs[i].src,pad,pad+i*(slotH+pad),W-pad*2,slotH,()=>{ if(++done===total) drawText(); });
+      else if(++done===total) drawText();
+    });
+  }
+}
+
+function downloadStory() {
+  const hi = document.createElement('canvas');
+  hi.width=1080; hi.height=1920;
+  const hCtx = hi.getContext('2d');
+  hCtx.scale(2,2);
+  hCtx.drawImage(document.getElementById('storyCanvas'),0,0);
+  const a = document.createElement('a');
+  a.download = 'instagram-story.png';
+  a.href = hi.toDataURL('image/png');
+  a.click();
+}
+
+function showCollageSection(destination) {
+  const sec = document.getElementById('collageSection');
+  sec.style.display = 'block';
+  collageSelected = [];
+  document.getElementById('collageTitle').value = destination || '';
+  document.getElementById('collageCaption').value = '';
+  buildCollageThumbs();
+  setTimeout(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+}
+</script>
+</body>
+</html>
